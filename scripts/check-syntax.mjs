@@ -72,7 +72,7 @@ for (const file of files) {
 
 for (const file of ["README.md", "index.html", "settings.html"]) {
   const content = fs.readFileSync(file, "utf8");
-  if (!content.includes("v1.5.0")) fail(`${file}: version v1.5.0 not found`);
+  if (!content.includes("β 2.5.0")) fail(`${file}: version β 2.5.0 not found`);
 }
 if (failures) process.exit(1);
 console.log("All syntax checks passed.");
