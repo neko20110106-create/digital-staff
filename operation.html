@@ -136,6 +136,8 @@ body:not(.anim-clock) .clock.clock-tick{animation:none!important}
   .timeline-row:has(.protection-change) .protection-change{grid-column:auto!important;grid-row:2!important}
 }
 
+/* Preserve the existing desktop badge layout; phones turn this into a real second row */
+.timeline-row .timeline-changes{display:contents}
 /* Mobile timeline: separate station/time and change badges into real grid rows */
 @media(max-width:900px){
   .timeline-row{grid-template-columns:76px minmax(0,1fr)!important;column-gap:8px!important;align-items:center!important}
