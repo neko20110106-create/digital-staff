@@ -124,7 +124,20 @@ body:not(.anim-clock) .clock.clock-tick{animation:none!important}
   .timeline-row .timeline-info .cars-change{grid-column:2!important;grid-row:2!important}
   .timeline-row .timeline-info .kind-change{grid-column:3!important;grid-row:2!important}
   .timeline-row .timeline-info .protection-change,.timeline-row .timeline-info .cars-change,.timeline-row .timeline-info .kind-change{position:static!important;transform:none!important;justify-self:start!important;margin:0!important;padding:4px 6px!important;font-size:10px!important;line-height:1.2!important;white-space:nowrap!important}
-}</style></head><body><main class="wrap">
+}
+/* Compact landscape phones: give the change badges their own row inside the station card */
+@media (max-width:900px) and (orientation:landscape){
+  .timeline-row:has(.protection-change){min-height:126px!important;flex:0 0 auto!important;align-items:center!important}
+  .timeline-row.current:has(.protection-change){min-height:150px!important}
+  .timeline-row:has(.protection-change) .timeline-info{display:grid!important;position:static!important;grid-template-columns:repeat(3,max-content)!important;grid-template-rows:auto auto!important;align-content:center!important;justify-content:start!important;align-items:center!important;gap:6px!important;width:100%!important;min-width:0!important}
+  .timeline-row:has(.protection-change) .timeline-main{display:flex!important;grid-column:1/-1!important;grid-row:1!important;flex:initial!important;width:100%!important;min-width:0!important;justify-content:flex-start!important;align-items:baseline!important;gap:6px!important;flex-wrap:wrap!important}
+  .timeline-row:has(.protection-change) .timeline-main .timeline-time,.timeline-row:has(.protection-change) .timeline-main .timeline-kind{position:static!important;left:auto!important;top:auto!important;transform:none!important;display:inline-block!important;white-space:nowrap!important}
+  .timeline-row:has(.protection-change) .protection-change{position:static!important;transform:none!important;justify-self:start!important;margin:0!important;padding:4px 6px!important;font-size:10px!important;line-height:1.2!important;white-space:nowrap!important}
+  .timeline-row:has(.protection-change) .protection-change:not(.cars-change):not(.kind-change){grid-column:1!important;grid-row:2!important}
+  .timeline-row:has(.cars-change) .cars-change{grid-column:2!important;grid-row:2!important}
+  .timeline-row:has(.kind-change) .kind-change{grid-column:3!important;grid-row:2!important}
+}
+</style></head><body><main class="wrap">
 <header class="top"><div class="top-actions"><label class="display-select-label" for="headerDisplayCount">表示する駅数<select id="headerDisplayCount" aria-label="表示する駅数"><option value="2">2駅</option><option value="3">3駅</option><option value="4">4駅</option><option value="5">5駅</option><option value="6">6駅</option><option value="7">7駅</option><option value="8">8駅</option><option value="9">9駅</option><option value="10">10駅</option><option value="11">11駅</option><option value="12">12駅</option><option value="13">13駅</option><option value="14">14駅</option><option value="15">15駅</option><option value="16">16駅</option><option value="17">17駅</option><option value="18">18駅</option><option value="19">19駅</option><option value="20">20駅</option></select></label><button class="top-reset" id="headerReset">リセット</button><button class="top-end" id="headerEndRun">運転終了</button></div></header>
 <section class="trainbar" aria-label="列車情報"><div class="trainitem trainno"><small>列車番号</small><strong id="trainNo">123M</strong></div><div class="trainitem"><small>種別</small><strong id="kind">普通</strong></div><div class="trainitem"><small>行先</small><strong id="dest">名古屋</strong></div><div class="trainitem"><small>路線</small><strong id="line">東海道本線 / 下り</strong></div><div class="trainitem"><small>両数</small><strong id="cars">未設定</strong></div></section>
 <section class="panel"><div class="route"><div><span class="pill" id="progress">1 / 5 駅</span> <strong id="state">停車中</strong></div><div class="clock-wrap"><span class="elapsed-label">経過時間</span><div class="clock" id="clock">00:00:00</div></div></div>
@@ -190,7 +203,7 @@ function tick(){if(!started)return;let n=Date.now();seconds+=Math.floor((n-last)
 </script><script>
 /* ページ共通の更新検知：version.json が変わると更新ボタンを表示 */
 (function(){
- const CURRENT_VERSION="2026-11-30-6";
+ const CURRENT_VERSION="2026-11-30-7";
  let noticeShown=false;
  async function checkForUpdate(){
   try{
