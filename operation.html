@@ -180,7 +180,7 @@ function tick(){if(!started)return;let n=Date.now();seconds+=Math.floor((n-last)
 </script><script>
 /* ページ共通の更新検知：version.json が変わると更新ボタンを表示 */
 (function(){
- const KEY="digitalStaffDeployVersion";
+ const CURRENT_VERSION="2026-11-30-3";
  let noticeShown=false;
  async function checkForUpdate(){
   try{
@@ -191,9 +191,7 @@ function tick(){if(!started)return;let n=Date.now();seconds+=Math.floor((n-last)
    const data=await response.json();
    const version=String(data.version||"");
    if(!version)return;
-   const known=sessionStorage.getItem(KEY);
-   if(!known){sessionStorage.setItem(KEY,version);return;}
-   if(known===version||noticeShown)return;
+   if(version===CURRENT_VERSION||noticeShown)return;
    noticeShown=true;
    const notice=document.createElement("div");
    notice.id="digitalStaffUpdateNotice";
@@ -215,7 +213,6 @@ function tick(){if(!started)return;let n=Date.now();seconds+=Math.floor((n-last)
    }else{
     button.addEventListener("click",function(){
      if(!confirm("ページを再読み込みします。保存していない入力内容は失われる場合があります。更新しますか？"))return;
-     sessionStorage.setItem(KEY,version);
      const next=new URL(location.href);
      next.searchParams.set("_refresh",version);
      location.replace(next.toString());
