@@ -108,9 +108,51 @@ function parseCsv(text){text=text.replace(/^\uFEFF/,"");const rows=[];let row=[]
 function excelCell(sheet,row,col){const cell=sheet[XLSX.utils.encode_cell({r:row-1,c:col-1})];return cell?cell.v:""}
 function excelValueText(value){return value===undefined||value===null?"":String(value).trim()}
 function excelTime(value){if(value===undefined||value===null||value==="")return "";if(value instanceof Date){const h=String(value.getHours()).padStart(2,"0"),m=String(value.getMinutes()).padStart(2,"0"),sec=String(value.getSeconds()).padStart(2,"0");return h+":"+m+":"+sec}if(typeof value==="number"&&Number.isFinite(value)){const formatted=XLSX.SSF.format("hh:mm:ss",value);return /^\d{1,2}:\d{2}:\d{2}$/.test(formatted)?formatted:""}let text=String(value).trim();const match=text.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);return match?String(match[1]).padStart(2,"0")+":"+match[2]+":"+(match[3]||"00"):text}
-function importExcelWorkbook(workbook){const sheetName=workbook.SheetNames.includes("入力シート")?"入力シート":workbook.SheetNames.find(n=>n!=="見本");if(!sheetName)throw Error("「入力シート」が見つかりません");const sheet=workbook.Sheets[sheetName];const headers=["駅名","到着時刻","発車時刻","通過時間","停車/通過","徐行","切り替え前","→","切り替え後"];for(let i=0;i<headers.length;i++){if(excelValueText(excelCell(sheet,8,i+3))!==headers[i])throw Error("8行目の見出しがテンプレートと一致しません（"+headers[i]+"）")}
-const stations=[];const range=XLSX.utils.decode_range(sheet["!ref"]||"A1:K8");for(let r=9;r<=range.e.r+1;r++){const name=excelValueText(excelCell(sheet,r,3));if(!name)continue;const arrival=excelTime(excelCell(sheet,r,4)),departure=excelTime(excelCell(sheet,r,5)),through=excelTime(excelCell(sheet,r,6));const stopRaw=excelValueText(excelCell(sheet,r,7));const stop=stopRaw.includes("通過")?"通過":stopRaw.includes("停車")?"停車":through?"通過":"停車";const slowRaw=excelCell(sheet,r,8);const slowText=excelValueText(slowRaw).toLowerCase();const slowSpeed=typeof slowRaw==="number"?slowRaw:(Number(slowRaw)||null);const slow=slowSpeed!==null&&slowSpeed>0||["オン","on","1","true","あり","yes"].includes(slowText);const protectionFrom=excelValueText(excelCell(sheet,r,9)),protectionTo=excelValueText(excelCell(sheet,r,11));stations.push({name,arr:stop==="通過"?(through||arrival):arrival,dep:stop==="通過"?"":departure,stop,slow,slowSpeed:slow?slowSpeed:null,protectionChange:!!(protectionFrom||protectionTo),protectionFrom,protectionTo})}
-if(!stations.length)throw Error("「入力シート」に駅名が入力されていません。「見本」ではなく「入力シート」に入力してください");return {...d,train:excelValueText(excelCell(sheet,2,3))||d.train,kind:excelValueText(excelCell(sheet,3,3))||d.kind,dest:excelValueText(excelCell(sheet,4,3))||d.dest,line:excelValueText(excelCell(sheet,5,3))||d.line,cars:excelValueText(excelCell(sheet,6,3))||d.cars,stations}}
+function importExcelWorkbook(workbook){
+ const sheetName="入力シート";
+ if(!workbook.SheetNames.includes(sheetName)||!workbook.Sheets[sheetName])throw Error("「入力シート」が見つかりません。「見本」ではなく「入力シート」を含むExcelファイルを選択してください");
+ const sheet=workbook.Sheets[sheetName];
+ const headers=["駅名","到着時刻","発車時刻","通過時間","停車/通過","徐行","切り替え前","→","切り替え後","変更前","→","変更後","変更前","→","変更後"];
+ for(let i=0;i<headers.length;i++){
+  if(excelValueText(excelCell(sheet,8,i+3))!==headers[i])throw Error("8行目の見出しがテンプレートと一致しません（"+headers[i]+"）");
+ }
+ const stations=[];
+ const range=XLSX.utils.decode_range(sheet["!ref"]||"A1:Q8");
+ for(let r=9;r<=range.e.r+1;r++){
+  const rowValues=[];
+  for(let c=3;c<=17;c++)rowValues.push(excelCell(sheet,r,c));
+  if(rowValues.every(value=>excelValueText(value)===""))continue;
+  const name=excelValueText(rowValues[0]);
+  if(!name)throw Error(r+"行目に駅名がありません。駅設定の横一列に入力がある場合は駅名も入力してください");
+  const arrival=excelTime(rowValues[1]),departure=excelTime(rowValues[2]),through=excelTime(rowValues[3]);
+  const stopRaw=excelValueText(rowValues[4]);
+  const stop=stopRaw.includes("通過")?"通過":stopRaw.includes("停車")?"停車":through?"通過":"停車";
+  const slowRaw=rowValues[5],slowText=excelValueText(slowRaw).toLowerCase();
+  const slowSpeed=typeof slowRaw==="number"?slowRaw:(Number(slowRaw)||null);
+  const slow=slowSpeed!==null&&slowSpeed>0||["オン","on","1","true","あり","yes"].includes(slowText);
+  const protectionFrom=excelValueText(rowValues[6]),protectionTo=excelValueText(rowValues[8]);
+  const carsFrom=excelValueText(rowValues[9]),carsTo=excelValueText(rowValues[11]);
+  const kindFrom=excelValueText(rowValues[12]),kindTo=excelValueText(rowValues[14]);
+  stations.push({
+   name,
+   arr:stop==="通過"?(through||arrival):arrival,
+   dep:stop==="通過"?"":departure,
+   stop,slow,slowSpeed:slow?slowSpeed:null,
+   protectionChange:!!(protectionFrom||protectionTo),protectionFrom,protectionTo,
+   carsChange:!!(carsFrom||carsTo),carsFrom,carsTo,
+   kindChange:!!(kindFrom||kindTo),kindFrom,kindTo
+  });
+ }
+ if(!stations.length)throw Error("「入力シート」に駅名が入力されていません。「見本」ではなく「入力シート」に入力してください");
+ return {...d,
+  train:excelValueText(excelCell(sheet,2,3))||d.train,
+  kind:excelValueText(excelCell(sheet,3,3))||d.kind,
+  dest:excelValueText(excelCell(sheet,4,3))||d.dest,
+  line:excelValueText(excelCell(sheet,5,3))||d.line,
+  cars:excelValueText(excelCell(sheet,6,3))||d.cars,
+  stations
+ }
+}
 function importCsvText(text){const rows=parseCsv(text);if(rows.length<2)throw Error("データ行がありません");const headers=rows[0].map(v=>v.trim());const col=name=>headers.indexOf(name);const required=["駅名","停車/通過"];if(required.some(name=>col(name)<0))throw Error("必要な見出しがありません");const get=(r,name)=>col(name)<0?"":String(r[col(name)]??"").trim();const stations=rows.slice(1).map(r=>{const stop=get(r,"停車/通過")||"停車";if(!["停車","通過"].includes(stop))throw Error("停車/通過は「停車」または「通過」にしてください");const slow=get(r,"徐行");const slowSpeed=Number(get(r,"徐行速度(km/h)"))||null;return {name:get(r,"駅名"),arr:get(r,"着時刻")||get(r,"到着時刻"),dep:get(r,"発時刻")||get(r,"発車時刻"),stop,slow:["オン","ON","1","true","あり"].includes(slow.toLowerCase())||!!slowSpeed,slowSpeed,protectionChange:["オン","ON","1","true","あり"].includes(get(r,"保安装置切り替え").toLowerCase()),protectionFrom:get(r,"切り替え前"),protectionTo:get(r,"切り替え後")}}).filter(s=>s.name);if(!stations.length)throw Error("駅名が入力された行がありません");const first=rows[1];return {...d,train:get(first,"列車番号")||d.train,kind:get(first,"種別")||d.kind,dest:get(first,"行先")||d.dest,line:get(first,"路線・方向")||get(first,"路線/方向")||d.line,cars:get(first,"両数")||d.cars,stations}}
 $("csvImport").onclick=()=> $("csvFile").click();
 $("csvFile").onchange=async e=>{try{const file=e.target.files[0];if(!file)return;const isExcel=/\.xlsx?$/i.test(file.name);let imported;if(isExcel){if(typeof XLSX==="undefined")throw Error("Excel読み込みライブラリを読み込めません。インターネット接続を確認してください");const workbook=XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:true});imported=importExcelWorkbook(workbook)}else{imported=importCsvText(await file.text())}d=imported;persist();render();clear();msg(d.stations.length+"駅を"+(isExcel?"Excel":"CSV")+"から読み込みました")}catch(err){msg((/\.xlsx?$/i.test(e.target.files[0]?.name||"")?"Excel":"CSV")+"を読み込めませんでした："+(err.message||"ファイル形式を確認してください"))}e.target.value=""};
@@ -118,7 +160,7 @@ render();renderProfiles();
 </script><script>
 /* ページ共通の更新検知：閉じた通知はページ移動後も同じタブで維持 */
 (function(){
- const CURRENT_VERSION="2026-11-30-11";
+ const CURRENT_VERSION="2026-12-01-1";
  const DISMISSED_KEY="digitalStaffDismissedUpdateVersion";
  let noticeShown=false;
  function wasDismissed(version){
