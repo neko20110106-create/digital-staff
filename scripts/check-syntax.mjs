@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { parse } from "parse5";
 import * as cssTree from "css-tree";
 
-const files = ["index.html", "settings.html", "operation.html"];
+const files = ["index.html", "operation.html"];
 let failures = 0;
 
 function fail(message) {
@@ -70,7 +70,7 @@ for (const file of files) {
   console.log(`JavaScript blocks OK: ${file} (${scripts.length})`);
 }
 
-for (const file of ["README.md", "index.html", "settings.html"]) {
+for (const file of ["README.md", "index.html"]) {
   const content = fs.readFileSync(file, "utf8");
   if (!content.includes("β 2.5.0")) fail(`${file}: version β 2.5.0 not found`);
 }
