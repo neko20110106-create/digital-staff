@@ -126,7 +126,7 @@ render();renderProfiles();
    button.type="button";
    button.textContent="更新を反映";
    button.style.cssText="flex:0 0 auto;padding:9px 12px;border:1px solid #91d9b3;border-radius:9px;background:#28694d;color:white;font:inherit;font-weight:700";
-   const isOperation=/(^|\\/)operation\\.html$/.test(location.pathname);
+   const isOperation=location.pathname.endsWith("/operation.html")||location.pathname==="operation.html";
    const runActive=isOperation&&localStorage.getItem("staffRunActive")==="true";
    if(runActive){
     button.textContent="運転終了後に更新";
