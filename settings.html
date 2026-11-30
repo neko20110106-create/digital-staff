@@ -98,11 +98,20 @@ $("csvImport").onclick=()=> $("csvFile").click();
 $("csvFile").onchange=async e=>{try{const file=e.target.files[0];if(!file)return;const isExcel=/\\.xlsx?$/i.test(file.name);let imported;if(isExcel){if(typeof XLSX==="undefined")throw Error("Excel読み込みライブラリを読み込めません。インターネット接続を確認してください");const workbook=XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:false});imported=importExcelWorkbook(workbook)}else{imported=importCsvText(await file.text())}d=imported;persist();render();clear();msg(d.stations.length+"駅を"+(isExcel?"Excel":"CSV")+"から読み込みました")}catch(err){msg((/\\.xlsx?$/i.test(e.target.files[0]?.name||"")?"Excel/CSV":"CSV")+"を読み込めませんでした："+(err.message||"ファイル形式を確認してください"))}e.target.value=""};
 render();renderProfiles();
 </script><script>
-/* ページ共通の更新検知：通知はバージョンごとに閉じられます */
+/* ページ共通の更新検知：閉じた通知はページ移動後も同じタブで維持 */
 (function(){
- const CURRENT_VERSION="2026-11-30-9";
+ const CURRENT_VERSION="2026-11-30-10";
  const DISMISSED_KEY="digitalStaffDismissedUpdateVersion";
  let noticeShown=false;
+ function wasDismissed(version){
+  try{if(localStorage.getItem(DISMISSED_KEY)===version)return true}catch(error){}
+  try{if(sessionStorage.getItem(DISMISSED_KEY)===version)return true}catch(error){}
+  return false;
+ }
+ function saveDismissed(version){
+  try{localStorage.setItem(DISMISSED_KEY,version)}catch(error){}
+  try{sessionStorage.setItem(DISMISSED_KEY,version)}catch(error){}
+ }
  async function checkForUpdate(){
   try{
    const url=new URL("version.json",document.baseURI);
@@ -111,8 +120,7 @@ render();renderProfiles();
    if(!response.ok)return;
    const data=await response.json();
    const version=String(data.version||"");
-   if(!version||version===CURRENT_VERSION||noticeShown)return;
-   if(localStorage.getItem(DISMISSED_KEY)===version)return;
+   if(!version||version===CURRENT_VERSION||noticeShown||wasDismissed(version))return;
    noticeShown=true;
    const notice=document.createElement("div");
    notice.id="digitalStaffUpdateNotice";
@@ -127,7 +135,7 @@ render();renderProfiles();
    button.setAttribute("aria-label","更新通知を閉じる");
    button.style.cssText="flex:0 0 auto;padding:9px 12px;border:1px solid #91d9b3;border-radius:9px;background:#28694d;color:white;font:inherit;font-weight:700";
    button.addEventListener("click",function(){
-    localStorage.setItem(DISMISSED_KEY,version);
+    saveDismissed(version);
     notice.remove();
    });
    notice.append(label,button);
