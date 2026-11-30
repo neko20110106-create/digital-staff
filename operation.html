@@ -214,11 +214,20 @@ window.addEventListener("resize",()=>{if(tabletPortrait())renderTabletTimeline()
 
 function tick(){if(!started)return;let n=Date.now();seconds+=Math.floor((n-last)/1000);last=n;const value=[seconds/3600|0,seconds%3600/60|0,seconds%60].map(v=>String(v).padStart(2,"0")).join(":");const clock=$("clock");if(clock.textContent!==value){clock.textContent=value;if(animationPrefs().clock!==false)replayAnimation(clock,"clock-tick")}}setInterval(tick,1000);render();
 </script><script>
-/* ページ共通の更新検知：通知はバージョンごとに閉じられます */
+/* ページ共通の更新検知：閉じた通知はページ移動後も同じタブで維持 */
 (function(){
- const CURRENT_VERSION="2026-11-30-9";
+ const CURRENT_VERSION="2026-11-30-10";
  const DISMISSED_KEY="digitalStaffDismissedUpdateVersion";
  let noticeShown=false;
+ function wasDismissed(version){
+  try{if(localStorage.getItem(DISMISSED_KEY)===version)return true}catch(error){}
+  try{if(sessionStorage.getItem(DISMISSED_KEY)===version)return true}catch(error){}
+  return false;
+ }
+ function saveDismissed(version){
+  try{localStorage.setItem(DISMISSED_KEY,version)}catch(error){}
+  try{sessionStorage.setItem(DISMISSED_KEY,version)}catch(error){}
+ }
  async function checkForUpdate(){
   try{
    const url=new URL("version.json",document.baseURI);
@@ -227,8 +236,7 @@ function tick(){if(!started)return;let n=Date.now();seconds+=Math.floor((n-last)
    if(!response.ok)return;
    const data=await response.json();
    const version=String(data.version||"");
-   if(!version||version===CURRENT_VERSION||noticeShown)return;
-   if(localStorage.getItem(DISMISSED_KEY)===version)return;
+   if(!version||version===CURRENT_VERSION||noticeShown||wasDismissed(version))return;
    noticeShown=true;
    const notice=document.createElement("div");
    notice.id="digitalStaffUpdateNotice";
@@ -243,7 +251,7 @@ function tick(){if(!started)return;let n=Date.now();seconds+=Math.floor((n-last)
    button.setAttribute("aria-label","更新通知を閉じる");
    button.style.cssText="flex:0 0 auto;padding:9px 12px;border:1px solid #91d9b3;border-radius:9px;background:#28694d;color:white;font:inherit;font-weight:700";
    button.addEventListener("click",function(){
-    localStorage.setItem(DISMISSED_KEY,version);
+    saveDismissed(version);
     notice.remove();
    });
    notice.append(label,button);
