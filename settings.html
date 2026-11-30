@@ -42,8 +42,8 @@ $("rows").onclick=e=>{let move=e.target.closest("[data-up],[data-down]");if(move
 $("update").onclick=()=>{if(selected<0)return msg("一覧から編集する駅を選んでください");let s=form();if(!s.name)return msg("駅名を入力してください");d.stations[selected]=s;persist();render();msg("駅情報を更新しました")};
 $("remove").onclick=()=>{if(selected<0)return msg("削除する駅を選んでください");if(!confirm(d.stations[selected].name+" を削除しますか？"))return;d.stations.splice(selected,1);persist();render();clear();msg("駅を削除しました")};
 function download(n,t,type){let u=URL.createObjectURL(new Blob([t],{type})),a=document.createElement("a");a.href=u;a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
-$("export").onclick=()=>{["train","kind","dest","line","cars"].forEach(k=>d[k]=$(k).value);persist();download("digital-staff.json",JSON.stringify(d,null,2),"application/json");msg("JSONを書き出しました")};
-$("import").onclick=()=>$("file").click();$("file").onchange=async e=>{try{if(!e.target.files[0])return;let x=JSON.parse(await e.target.files[0].text());if(!Array.isArray(x.stations))throw Error();d={...initial,...x};localStorage.setItem("staffDisplayCount",String(Math.max(2,Math.min(20,Math.floor(Number(d.displayCount)||5)))));persist();render();clear();msg("JSONを読み込みました")}catch{msg("JSONを読み込めませんでした。ファイルを確認してください")}e.target.value=""};
+$("export").onclick=()=>{["train","kind","dest","line","cars"].forEach(k=>d[k]=$(k).value);const count=Math.max(2,Math.min(20,Math.floor(Number($("displayCount").value)||5)));d.displayCount=count;localStorage.setItem("staffDisplayCount",String(count));persist();download("digital-staff.json",JSON.stringify(d,null,2),"application/json");msg("JSONを書き出しました")};
+$("import").onclick=()=>$("file").click();$("file").onchange=async e=>{try{if(!e.target.files[0])return;let x=JSON.parse(await e.target.files[0].text());if(!Array.isArray(x.stations))throw Error();const savedCount=Number(localStorage.getItem("staffDisplayCount")??d.displayCount??5);const fileCount=Number(x.displayCount);const count=Number.isFinite(fileCount)&&x.displayCount!==null&&x.displayCount!==""&&fileCount>=2?Math.max(2,Math.min(20,Math.floor(fileCount))):Math.max(2,Math.min(20,Math.floor(savedCount)||5));d={...initial,...x,displayCount:count};localStorage.setItem("staffDisplayCount",String(count));persist();render();clear();msg("JSONを読み込みました（表示駅数："+count+"駅）")}catch{msg("JSONを読み込めませんでした。ファイルを確認してください")}e.target.value=""};
 function csvCell(value){let s=String(value??"");if(/^[\s\u0000-\u001f]*[=+\-@]/.test(s))s="\t"+s;return '"'+s.replace(/"/g,'""')+'"'}
 const csvHeaders=["列車番号","種別","行先","路線・方向","両数","駅名","着時刻","発時刻","停車/通過","徐行","徐行速度(km/h)","保安装置切り替え","切り替え前","切り替え後"];
 function makeCsv(rows){return "\uFEFF"+[csvHeaders,...rows].map(row=>row.map(csvCell).join(",")).join("\r\n")}
@@ -100,7 +100,7 @@ render();renderProfiles();
 </script><script>
 /* ページ共通の更新検知：version.json が変わると更新ボタンを表示 */
 (function(){
- const CURRENT_VERSION="2026-11-30-3";
+ const CURRENT_VERSION="2026-11-30-4";
  let noticeShown=false;
  async function checkForUpdate(){
   try{
