@@ -205,7 +205,7 @@ function importCsvText(text){
  };
 }
 $("csvImport").onclick=()=> $("csvFile").click();
-$("csvFile").onchange=async e=>{try{const file=e.target.files[0];if(!file)return;const isExcel=/\.xlsx?$/i.test(file.name);let imported;if(isExcel){if(typeof XLSX==="undefined")throw Error("Excel読み込みライブラリを読み込めません。インターネット接続を確認してください");const workbook=XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:true});imported=importExcelWorkbook(workbook)}else{imported=importCsvText(await file.text())}d=imported;persist();render();clear();msg(d.stations.length+"駅を"+(isExcel?"Excel":"CSV")+"から読み込みました")}catch(err){msg((/\.xlsx?$/i.test(e.target.files[0]?.name||"")?"Excel":"CSV")+"を読み込めませんでした："+(err.message||"ファイル形式を確認してください"))}e.target.value=""};
+$("csvFile").onchange=async e=>{try{const file=e.target.files[0];if(!file)return;const isExcel=/\.xlsx?$/i.test(file.name);let imported;if(isExcel){if(typeof XLSX==="undefined")throw Error("Excel読み込みライブラリを読み込めません。インターネット接続を確認してください");const workbook=XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:false});imported=importExcelWorkbook(workbook)}else{imported=importCsvText(await file.text())}d=imported;persist();render();clear();msg(d.stations.length+"駅を"+(isExcel?"Excel":"CSV")+"から読み込みました")}catch(err){msg((/\.xlsx?$/i.test(e.target.files[0]?.name||"")?"Excel":"CSV")+"を読み込めませんでした："+(err.message||"ファイル形式を確認してください"))}e.target.value=""};
 render();renderProfiles();
 </script><script>
 /* ページ共通の更新検知：閉じた通知はページ移動後も同じタブで維持 */
