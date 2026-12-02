@@ -74,7 +74,7 @@ $("template").onclick=()=>{
   rows[6][11]="編成（両数）変更";
   rows[6][14]="種別変更";
   ["駅名","到着時刻","発車時刻","通過時間","停車/通過","徐行","切り替え前","→","切り替え後","変更前","→","変更後","変更前","→","変更後"].forEach((v,i)=>rows[7][i+2]=v);
-  for(let n=1;n<=30;n++)rows[n+7][1]=n;
+  for(let n=1;n<=74;n++)rows[n+7][1]=n;
   if(sample){
    const data=[
     ["A","","10:00:00","","停車","","","","","","","","","",""],
@@ -97,7 +97,7 @@ $("template").onclick=()=>{
    {s:{r:6,c:14},e:{r:6,c:16}}
   ];
   ws["!cols"]=[{wch:4.3},{wch:5},{wch:18.3},{wch:14},{wch:14},{wch:14},{wch:13},{wch:10},{wch:16},{wch:4},{wch:16},{wch:13},{wch:4},{wch:16},{wch:13},{wch:4},{wch:16}];
-  ws["!autofilter"]={ref:"B8:Q38"};
+  ws["!autofilter"]={ref:"B8:Q82"};
   return ws;
  };
  const wb=XLSX.utils.book_new();
